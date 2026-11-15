@@ -13,14 +13,16 @@
   <h1>REP JOURNAL TESTS</h1>
   <pre id="out"></pre>
   <script type="module">
-    import { volumeLoad, validateSession, weightAdvice } from '../js/modules/logger.js';
+    import { volumeLoad, validateSession, weightAdvice, nextTarget } from '../js/modules/logger.js';
     import { evaluate, latestTrend, volumeDelta } from '../js/modules/progress.js';
     import { localDay, currentCount, addProtein, proteinStatus, proteinLevel } from '../js/modules/protein.js';
     import { scalePoints } from '../js/modules/chart.js';
-    import { sanitizeExercise, sanitizeExercises, sanitizeSettings, sanitizeProtein } from '../js/modules/schema.js';
+    import { sanitizeExercise, sanitizeExercises, sanitizeSettings, sanitizeProtein, sanitizeBodyweight } from '../js/modules/schema.js';
     import { buildBackup, parseBackup } from '../js/modules/backup.js';
-    import { volumeSeries, bestVolume } from '../js/modules/stats.js';
+    import { volumeSeries, bestVolume, weeklySets, isPlateau, muscleSummary } from '../js/modules/stats.js';
     import { journalEntries, groupByDay, dayLabel, recentExercises } from '../js/modules/journal.js';
+    import { journalCsv } from '../js/modules/csv.js';
+    import { latestChange } from '../js/modules/bodyweight.js';
     import { load, save, remove } from '../js/modules/storage.js';
     import { toKg, fromKg, formatWeight, convertField } from '../js/modules/units.js';
     import { epley1RM, weightForReps, repTable, validateCalc, nearestHalf, needsHeavierWeight, maxForReps, validateTarget, TARGET_CHIPS, totalWeight } from '../js/modules/calc.js';
@@ -45,11 +47,47 @@
     eq('validate NaN weight', validateSession(s(NaN, [12, 9, 7])) !== null, true);
     eq('validate empty rep', validateSession(s(10, [12, 0, 7])) !== null, true);
     eq('validate fractional rep', validateSession(s(10, [12, 9.5, 7])) !== null, true);
-    eq('validate two sets', validateSession(s(10, [12, 9])) !== null, true);
+    eq('validate two sets', validateSession(s(10, [12, 9])), null);
+    eq('validate no sets', validateSession(s(10, [])) !== null, true);
+    eq('validate six sets', validateSession(s(10, [9, 9, 9, 9, 9, 9])) !== null, true);
 
     eq('advice heavy', weightAdvice([7, 5, 4]), 'heavy');
     eq('advice light', weightAdvice([35, 32, 30]), 'light');
     eq('advice ok', weightAdvice([12, 9, 7]), 'ok');
+    {
+      const now = Date.parse('2026-06-15T12:00:00Z');
+      const day = (n) => new Date(now - n * 86400000).toISOString();
+      const s = (n, v) => ({ date: day(n), weight: 10, sets: [v, v, v] });
+      const chest = { bodyPart: 'CHEST', sessions: [s(2, 10), s(10, 10)] };
+      const legs = { bodyPart: 'LEGS', sessions: [s(1, 10)] };
+      const weekly = weeklySets([chest, legs, { bodyPart: 'CHEST', sessions: [s(3, 10)] }], now);
+      eq('weekly chest sets', weekly[0].sets, 6);
+      eq('weekly excludes old', weekly.find((w) => w.bodyPart === 'LEGS').sets, 3);
+      eq('plateau true', isPlateau({ sessions: [s(9, 12), s(8, 10), s(7, 10), s(6, 10)] }), true);
+      eq('plateau false when improving', isPlateau({ sessions: [s(9, 10), s(8, 10), s(7, 11), s(6, 12)] }), false);
+      eq('plateau needs history', isPlateau({ sessions: [s(3, 10), s(2, 10), s(1, 10)] }), false);
+
+      const summary = muscleSummary([chest, legs], now);
+      eq('muscle summary order', summary.map((m) => m.bodyPart).join(), 'LEGS,CHEST');
+      eq('muscle days since', summary.find((m) => m.bodyPart === 'CHEST').daysSince, 2);
+      eq('muscle weekly sets', summary.find((m) => m.bodyPart === 'CHEST').sets, 3);
+      const csv = journalCsv([{ name: 'Press, flat', bodyPart: 'CHEST', sessions: [{ date: day(1), weight: 10, sets: [9, 8], note: '=SUM(A1) "hi"', effort: '2' }] }]).split('\r\n');
+      eq('csv rows', csv.length, 2);
+      eq('csv escapes commas and formulas', csv[1].includes('"Press, flat"') && csv[1].includes('"\'=SUM(A1) ""hi"""'), true);
+      eq('csv volume', csv[1].split(',').includes('170'), true);
+      eq('bodyweight dedupes by day', sanitizeBodyweight([{ date: '2026-01-02', kg: 80 }, { date: '2026-01-01', kg: 81 }, { date: '2026-01-02', kg: 79 }]).map((e) => e.kg).join(), '81,79');
+      eq('bodyweight rejects junk', sanitizeBodyweight([{ date: 'x', kg: 80 }, { date: '2026-01-01', kg: 5 }, null, { date: '2026-01-01', kg: '80' }]).length, 0);
+      eq('bodyweight non-array', sanitizeBodyweight(null).length, 0);
+      eq('bodyweight change', latestChange([{ date: 'a', kg: 80 }, { date: 'b', kg: 79.4 }]), -0.6);
+      eq('bodyweight change needs two', latestChange([{ date: 'a', kg: 80 }]), null);
+      eq('backup keeps bodyweight', parseBackup(JSON.stringify(buildBackup({ exercises: [], settings: {}, protein: null, bodyweight: [{ date: '2026-01-01', kg: 80 }] }))).data.bodyweight.length, 1);
+      eq('old backup has no bodyweight', parseBackup(JSON.stringify({ app: 'rep-journal', version: 1, exercises: [] })).data.bodyweight.length, 0);
+    }
+    eq('target lighter', nextTarget({ sets: [7, 5, 4] }).kind, 'lighter');
+    eq('target heavier', nextTarget({ sets: [35, 32, 30] }).kind, 'heavier');
+    eq('target reps', nextTarget({ sets: [12, 9, 7] }).reps, 29);
+    eq('note kept', sanitizeExercise({ id: 'n', name: 'N', weight: 5, sessions: [{ date: '2026-01-01', weight: 5, sets: [9, 8, 7], note: ' felt good ' }] }).sessions[0].note, 'felt good');
+    eq('note defaults empty', sanitizeExercise({ id: 'n', name: 'N', weight: 5, sessions: [{ date: '2026-01-01', weight: 5, sets: [9, 8, 7] }] }).sessions[0].note, '');
 
     const first = s(10, [12, 9, 7]);
     eq('trend baseline', evaluate([], first), 'baseline');
@@ -91,7 +129,9 @@
     eq('sanitize rejects no name', sanitizeExercise({ ...goodExercise, name: '  ' }), null);
     eq('sanitize rejects bad weight', sanitizeExercise({ ...goodExercise, weight: -1 }), null);
     eq('sanitize bad body part', sanitizeExercise({ ...goodExercise, bodyPart: 'X' }).bodyPart, 'OTHER');
-    eq('sanitize drops bad sessions', sanitizeExercise({ ...goodExercise, sessions: [goodSession, { ...goodSession, sets: [1, 2] }, null] }).sessions.length, 1);
+    eq('sanitize drops bad sessions', sanitizeExercise({ ...goodExercise, sessions: [goodSession, { ...goodSession, sets: [] }, { ...goodSession, sets: [1, 2, 3, 4, 5, 6] }, null] }).sessions.length, 1);
+    eq('effort kept', sanitizeExercise({ ...goodExercise, sessions: [{ ...goodSession, effort: '2' }] }).sessions[0].effort, '2');
+    eq('effort invalid cleared', sanitizeExercise({ ...goodExercise, sessions: [{ ...goodSession, effort: '9' }] }).sessions[0].effort, '');
     eq('sanitize drops duplicate ids', sanitizeExercises([goodExercise, goodExercise]).length, 1);
     eq('sanitize non-array', sanitizeExercises('nope'), []);
     eq('settings defaults', sanitizeSettings(null), { unit: 'kg', goal: '' });

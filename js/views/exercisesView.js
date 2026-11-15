@@ -2,7 +2,7 @@ import * as program from '../modules/program.js';
 import { lineChart } from '../modules/chart.js';
 import { recentExercises } from '../modules/journal.js';
 import { latestTrend } from '../modules/progress.js';
-import { volumeSeries } from '../modules/stats.js';
+import { isPlateau, volumeSeries } from '../modules/stats.js';
 import { h } from '../modules/ui.js';
 import { go } from '../nav.js';
 import { openExerciseDialog } from './dialogs.js';
@@ -28,6 +28,9 @@ function card(exercise) {
     series.length > 1
       ? lineChart(series, { width: 120, height: 40, dots: false, label: `${exercise.name} volume trend` })
       : null),
+  isPlateau(exercise)
+    ? h('p', { class: 'advice' }, 'Stalled for 3 sessions. Change the weight or take a lighter week.')
+    : null,
   exercise.notes ? h('p', { class: 'notes' }, exercise.notes) : null);
 }
 

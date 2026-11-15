@@ -1,4 +1,4 @@
-import { sanitizeExercises, sanitizeProtein, sanitizeSettings } from './schema.js';
+import { sanitizeBodyweight, sanitizeExercises, sanitizeProtein, sanitizeSettings } from './schema.js';
 
 export const BACKUP_APP = 'rep-journal';
 // The app was previously called quantum-reps; those backups must keep importing.
@@ -6,7 +6,7 @@ const ACCEPTED_APPS = [BACKUP_APP, 'quantum-reps'];
 export const BACKUP_VERSION = 1;
 export const MAX_BACKUP_BYTES = 5_000_000;
 
-export function buildBackup({ exercises, settings, protein }) {
+export function buildBackup({ exercises, settings, protein, bodyweight = [] }) {
   return {
     app: BACKUP_APP,
     version: BACKUP_VERSION,
@@ -14,6 +14,7 @@ export function buildBackup({ exercises, settings, protein }) {
     exercises,
     settings,
     protein,
+    bodyweight,
   };
 }
 
@@ -37,6 +38,7 @@ export function parseBackup(text) {
       exercises: sanitizeExercises(raw.exercises),
       settings: sanitizeSettings(raw.settings),
       protein: sanitizeProtein(raw.protein),
+      bodyweight: sanitizeBodyweight(raw.bodyweight),
     },
   };
 }

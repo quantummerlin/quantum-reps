@@ -18,10 +18,10 @@ export const TREND_ICON = {
 
 export const TREND_MESSAGE = {
   baseline: 'Baseline set. Beat it next time.',
-  record: 'New record. Your best volume yet.',
-  improved: 'More volume than last time.',
-  same: 'Same as last time. Find one more rep.',
-  regressed: 'Down from last time. Rest, eat, go again.',
+  record: 'New best for this exercise.',
+  improved: 'Improved from your last workout.',
+  same: 'Matched your last workout. Find one more rep.',
+  regressed: 'Below your last workout. Rest, eat, go again.',
 };
 
 // Percent change in volume, or null when there is nothing to compare against.
