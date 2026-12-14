@@ -12,7 +12,7 @@ import { refresh } from '../nav.js';
 import { openGoalDialog } from './dialogs.js';
 import { $, unit, viewTitle } from './shared.js';
 
-const VERSION = '0.4';
+const VERSION = '0.5';
 let status = '';
 
 const section = (title, ...children) => h('section', { class: 'card' }, h('h2', { class: 'label' }, title), ...children);
@@ -143,6 +143,11 @@ export function render() {
     section('GOAL',
       h('p', { class: 'hero-goal' }, goal || 'No goal set.'),
       h('button', { class: 'btn btn-ghost btn-small', type: 'button', onClick: openGoalDialog }, goal ? 'EDIT GOAL' : 'SET GOAL')),
+    section('ON THIS DEVICE',
+      h('p', { class: 'muted', id: 'offline-state', role: 'status' }, document.body.dataset.offline || 'Checking offline access…'),
+      !matchMedia('(display-mode: standalone)').matches && !navigator.standalone
+        ? h('p', { class: 'muted' }, 'On iPhone, open in Safari, tap Share and choose Add to Home Screen. In Chrome, look for Install app in the menu. Export a backup first, as the installed app may have separate storage.')
+        : null),
     section('HOW IT WORKS',
       h('ol', { class: 'steps' },
         h('li', {}, h('strong', {}, 'Pick one weight. '), 'Choose a load where you fail somewhere between 8 and 30 reps.'),
@@ -159,5 +164,5 @@ export function render() {
         h('button', { class: 'btn btn-small btn-danger', type: 'button', onClick: resetAll }, 'ERASE ALL')),
       fileInput,
       h('p', { class: 'status', role: 'status' }, status)),
-    h('p', { class: 'muted about' }, `Rep Journal v${VERSION}. No account, no tracking, no network calls.`));
+    h('p', { class: 'muted about' }, `Rep Journal v${VERSION}. No account or tracking. Workout records stay on this device.`));
 }

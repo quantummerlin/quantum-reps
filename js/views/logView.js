@@ -177,7 +177,13 @@ function save(event) {
   }
   const trend = evaluate(exercise.sessions, session);
   const saved = program.logSession(exercise.id, session);
-  error = saved ? '' : 'Storage error: data not saved.';
+  if (!saved) {
+    error = 'Could not save this set of reps. Free up device storage and try again.';
+    result = null;
+    render();
+    return;
+  }
+  error = '';
   result = { name: exercise.name, trend, session, advice: weightAdvice(session.sets) };
   draft = blank();
   render();
@@ -341,10 +347,19 @@ function weeklyCard() {
 function journal() {
   const entries = journalEntries(program.all());
   if (!entries.length) {
-    return h('section', { class: 'card empty' },
-      icon('dumbbell', 48),
-      h('h2', { class: 'empty-title' }, 'Your journal is empty'),
-      h('p', { class: 'muted' }, 'Log your first workout below.'));
+    return h('section', { class: 'card welcome' },
+      h('h2', {}, 'Log your first lift'),
+      h('p', {}, 'Pick an exercise or type your own. Enter one weight and the reps for each set, then tap Log it.'),
+      !program.all().length ? h('div', { class: 'starters' },
+        ...['Bench press', 'Squat', 'Row'].map((label) => h('button', {
+          type: 'button', class: 'chip',
+          onClick: () => {
+            const field = $('.log-form [name=exercise]');
+            field.value = label;
+            field.dispatchEvent(new Event('input'));
+            $('.log-form input[type=number]').focus();
+          },
+        }, label))) : null);
   }
   return h('section', { class: 'journal' },
     weeklyCard(),
@@ -359,8 +374,15 @@ function journal() {
 
 export function render() {
   const goal = settings.get().goal;
+  const heading = viewTitle('JOURNAL');
+  if (program.all().some((exercise) => exercise.sessions.length)) {
+    heading.append(h('button', { class: 'btn btn-small', type: 'button', onClick: () => {
+      $('.log-form [name=exercise]').focus({ preventScroll: true });
+      $('.log-form').scrollIntoView({ block: 'start' });
+    } }, '+ Log exercise'));
+  }
   mount($('#tab-log'),
-    viewTitle('JOURNAL'),
+    heading,
     goal
       ? h('button', { class: 'goal-line', type: 'button', onClick: openGoalDialog },
         h('span', { class: 'label' }, 'GOAL'),

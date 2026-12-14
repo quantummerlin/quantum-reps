@@ -45,7 +45,9 @@ export function add({ name, bodyPart, weight }) {
     sessions: [],
   };
   exercises.push(exercise);
-  return persist() ? { ok: true, exercise } : { ok: false, error: STORAGE_ERROR };
+  if (persist()) return { ok: true, exercise };
+  exercises.pop();
+  return { ok: false, error: STORAGE_ERROR };
 }
 
 export function update(id, { name, bodyPart, notes, technique }) {
@@ -76,9 +78,13 @@ export function remove(id) {
 export function logSession(id, session) {
   const exercise = get(id);
   if (!exercise) return false;
+  const previousWeight = exercise.weight;
   exercise.sessions.push(session);
   exercise.weight = session.weight;
-  return persist();
+  if (persist()) return true;
+  exercise.sessions.pop();
+  exercise.weight = previousWeight;
+  return false;
 }
 
 export function removeSession(id, index) {

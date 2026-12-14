@@ -66,3 +66,21 @@ function init() {
 }
 
 init();
+
+function offlineStatus(message) {
+  document.body.dataset.offline = message;
+  const line = $('#offline-state');
+  if (line) line.textContent = message;
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').then(() => {
+    const timer = setTimeout(() => offlineStatus('Offline setup pending. Reopen while online to retry.'), 15000);
+    navigator.serviceWorker.ready.then(() => {
+      clearTimeout(timer);
+      offlineStatus('Ready offline. You can log workouts without a connection.');
+    });
+  }).catch(() => offlineStatus('Offline setup failed. Reopen while online to retry.'));
+} else {
+  offlineStatus('Offline access unavailable in this browser.');
+}
