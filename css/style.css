@@ -93,7 +93,7 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .protein-label { flex: none; }
 .protein-readout { flex: none; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.protein-target { color: var(--muted); font-weight: 500; }
+.protein-target { color: var(--text-dim); font-weight: 500; }
 .protein-bar .btn { min-height: 28px; padding: 0 10px; font-size: 11px; border-radius: 8px; }
 
 progress {
@@ -191,7 +191,9 @@ progress::-moz-progress-bar { background: var(--accent); }
 }
 
 @media (max-width: 400px) {
-  .protein-label { display: none; }
+  .protein-bar { gap: 6px; }
+  .protein-label { font-size: 9px; letter-spacing: .06em; }
+  .protein-bar .btn { padding-inline: 8px; }
 }
 
 /* Surfaces */
@@ -501,4 +503,19 @@ dialog textarea { margin: 4px 0; }
   border-radius: 6px;
   font-size: 11px;
   font-weight: 700;
+}
+
+.welcome {
+  gap: 8px;
+  background: radial-gradient(ellipse at top right, #213e68, transparent 74%), var(--surface);
+  border-color: #30496b;
+}
+.welcome h2 { font-size: 22px; letter-spacing: -.035em; }
+.welcome p { max-width: 46ch; color: #c2cee0; }
+.starters { display: flex; flex-wrap: wrap; gap: 7px; }
+.starters .chip { min-height: 40px; color: #d8e7ff; background: #192e4b; border-color: #416392; }
+.log-form, #result, .log-form input { scroll-margin-top: calc(110px + env(safe-area-inset-top)); }
+@media (max-width: 600px) {
+  input, select, textarea { font-size: 16px; }
+  .protein-bar .btn { min-height: 34px; }
 }
